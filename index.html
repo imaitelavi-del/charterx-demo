@@ -22,6 +22,7 @@ main{padding:18px 3vw 40px}.mast{position:relative;isolation:isolate}.flagship{o
 .dual{display:flex;gap:5px;flex-wrap:wrap;max-width:202px}.dual button{font-size:12px;padding:7px 9px;white-space:nowrap}.deadline .clock{font-size:13px;display:inline-block;padding:2px 6px}.status.Offer{color:#a9601a}.dark .status.Offer{color:#ffbe79}.orderbook td:has(.dual){min-width:110px}
 @media(min-width:1121px) and (max-width:1420px){.dual{flex-direction:column}.orderbook td,.orderbook th{padding-inline:8px}.orderbook .compare{display:block}}
 @media(max-width:1120px){.orderbook td:nth-child(8):has(.dual){grid-column:span 2}.orderbook td:nth-child(9):last-child:only-child{grid-column:span 2}.dual{max-width:none}.dual button{flex:1}}
+.held{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.held .clock{font-size:14px;letter-spacing:.03em}.status.Fixed{color:var(--muted)}.orderbook .status+small{margin-top:5px}.orderbook td:nth-child(8){min-width:125px}
 </style></head><body><div id="root">Opening CharterX…</div><dialog></dialog><div role="status" id="toast" hidden></div><script>const classes={
 'Dry bulk':'Kamsarmax:82 Handysize:35 Handymax:45 Supramax:56 Ultramax:64 Panamax:76 Post-Panamax:96 Capesize:180 Newcastlemax:208 VLOC:300 Valemax:400',
 Tanker:'VLCC:300 MR1:37 MR2:49 LR1:73 LR2:108 Panamax:70 Aframax:110 Suezmax:155 ULCC:420 Chemical:30 Handysize:27',
@@ -46,9 +47,9 @@ let vessels=Array.from({length:100},(_,id)=>{
 let type=id>=82?'Other':id%2?'Tanker':'Dry bulk',options=classes[type].split(' '),[size,n]=options[(type==='Other'?id:Math.floor(id/2))%options.length].split(':'),dwt=n*1000+id*9,port=names[id*5%14],bulk=type==='Dry bulk',tank=type==='Tanker',cargo=bulk?'Grain':tank?(['MR1','MR2','LR1','LR2'].includes(size)?'Products':'Oil'):size
 return {id,name:'CX '+['Aster','Boreal','Calypso','Dawn','Eclipse','Fjord','Gale','Horizon','Indigo','Jade'][id%10]+' '+(101+id),org:id%4===0?0:3+id%17,type,size,dwt,port,cargo,destination:names[(id+3)%14],...providers.tracking(port,id,t),built:2022-id%16,IMO:'SIM-'+(1000000+id),MMSI:'TEST-'+id,call:'CX'+id,flag:['Malta','Liberia','Panama'][id%3],yard:'CX Yard '+id%5,owner:'CX Hull SPV '+id,operator:'CX Marine '+id%4,society:'Demo Class',GT:Math.round(dwt*.58),NT:Math.round(dwt*.34),capacity:size==='Container'?'7500 TEU':size==='Vehicle-carrier'?'6300 CEU':size==='Ro-Ro'?'3000 lane m':Math.round(dwt*(bulk?1.26:size==='LNG'?1.95:1.1))+' m³',LOA:Math.round(90+Math.sqrt(dwt)*.49)+' m',beam:Math.round(16+Math.sqrt(dwt)*.08)+' m',draft:(7+Math.sqrt(dwt)*.022).toFixed(1)+' m',speed:'13 kn',fuel:'VLSFO · '+Math.round(12+dwt/6000)+' t/day',scrubber:id%2?'Yes':'No',ice:'None',configuration:bulk?(dwt>90000?'9 holds · gearless':'7 holds · hatch covers'):tank?'12 tanks · segregated pumps':'Dedicated '+size,prohibited:'Hazardous waste',limits:clauses.Trading,insurance:'Synthetic P&I '+id,available:day(t+(id%12+1)*86400000)}
 })
-let docs=Array.from({length:15},(_,id)=>({id,org:0,title:['Aster • Five-year head','Aster • Restricted cargo','Aster • No relet rights','Meridian standard'][id]||'Charter '+id,kind:id===3?'Template':'Head',vessel:0,comments:[],versions:[{at:t,by:'Seed',rate:40000,terms:{...clauses,...(id===1?{Cargo:'Ore'}:id===2?{Subcharter:'Denied'}:{})},status:id===3?'Approved':'Review'}]}))
-let listings=vessels.slice(0,50).map((v,id)=>({id,org:v.org,vessel:id,mode:['Firm','Conditional','Bid','Negotiation'][id%4],title:v.name,rate:id?15000+id*815:100000,unit:'day',currency:'USD',commission:1.25,quantity:1,days:365,start:v.available,end:day(t+(id%12+7)*86400000),port:v.port,cargo:v.cargo,terms:{...clauses,Cargo:v.cargo,Delivery:v.port,Days:'365'},head:id===0?0:null,headVersion:1,headRate:id===0?40000:null,type:id?'Time':'Relet',visibility:'Public',invites:[],subjects:'Credit and cargo clearance',review:60,until:t+(id===0?180:60+id*75)*60000,status:id>=40?'Fixed':'Open',rev:1,threads:[]}))
-for(let l of listings.filter(l=>l.id<40&&['Bid','Negotiation'].includes(l.mode)).slice(0,15))l.threads.push({org:1,rate:l.rate+500,by:1,text:'Indicative opening terms',at:t,version:1})
+let docs=Array.from({length:15},(_,id)=>({id,org:0,title:['Aster • Five-year head','Aster • Restricted cargo','Aster • No relet rights','Meridian standard'][id]||'Charter '+id,kind:id===3?'Template':'Head',vessel:0,comments:[],versions:[{at:t,by:'Seed',rate:40000/7,terms:{...clauses,...(id===1?{Cargo:'Ore'}:id===2?{Subcharter:'Denied'}:{})},status:id===3?'Approved':'Review'}]}))
+let listings=vessels.slice(0,50).map((v,id)=>({id,org:v.org,vessel:id,mode:'Firm',title:v.name,rate:({0:100000,20:80000,24:90000,28:120000,40:40000}[id]??(40000+((id*17)%81)*1000))/7,unit:'day',currency:'USD',commission:1.25,quantity:1,days:365,start:v.available,end:day(t+(id%12+7)*86400000),port:v.port,cargo:v.cargo,terms:{...clauses,Cargo:v.cargo,Delivery:v.port,Days:'365'},head:id===0?0:null,headVersion:1,headRate:id===0?40000/7:null,type:id?'Time':'Relet',visibility:'Public',invites:[],subjects:'Credit and cargo clearance',review:60,until:t+(id===0?180:60+id*75)*60000,status:id>=40?'Fixed':'Open',rev:1,threads:[]}))
+
 for(let l of listings.slice(0,40)){
   const v=vessels[l.vessel]
   const routes=['Singapore','Fujairah','Busan','Houston','Rotterdam','Shanghai','Piraeus','Santos','Mumbai','Vancouver','Durban','Port Hedland','Valparaiso','Lagos']
@@ -63,6 +64,14 @@ for(let l of listings.slice(0,40)){
   l.days=Number(l.terms.Days=String([365,180,90,60,30,120][l.id%6]))
   l.holdMinutes=480
 }
+// Pin one example per path, plus a completed fixture, ahead of the open book.
+;[0,20,24,28,40].forEach((id,rank)=>{listings[id].rank=rank})
+for(const [id,org,minutes,offer,accepted,weekly] of [[20,3,80,false,false,80000],[24,1,135,true,false,85000],[28,4,35,false,true,110000]]){
+  const l=listings[id],started=t-minutes*60000
+  l.hold={org,started,until:started+28800000,offer,accepted,days:l.days,rate:weekly/7}
+  l.until+=28800000
+}
+listings[40].contractedAt=t
 let fixtures=listings.slice(40).map((l,id)=>({id,at:t,buyer:1,listing:{...l}}))
 return {orgs,vessels,docs,listings,fixtures,rates:providers.rates(t),events:[...listings.map(l=>({at:t,orgs:[l.org],text:'Published '+l.title})),...fixtures.map(f=>({at:t,orgs:[1,f.listing.org],text:'Simulated fixture '+f.listing.title}))],prefs:{}}
 }
@@ -87,11 +96,15 @@ if(!l.hold.offer)l.lastHold={org:l.hold.org,at:l.hold.until};delete l.hold;l.wai
 return changed
 }
 function view(d,u,t){
-let listings=d.listings.filter(l=>visible(l,u,d)).map(l=>({...l,waiting:undefined,lastHold:undefined,watching:l.waiting?.includes(u.org),until:l.hold&&l.hold.org!==u.org?null:l.until,reserved:!!l.hold,submitted:!!l.hold?.offer,
+let listings=d.listings.filter(l=>visible(l,u,d)).map(l=>({...l,rate:l.hold?.accepted&&(own(l,u)||l.hold.org===u.org)?l.hold.rate:l.rate,accepted:!!l.hold?.accepted,waiting:undefined,lastHold:undefined,watching:l.waiting?.includes(u.org),until:l.hold&&l.hold.org!==u.org?null:l.until,reserved:!!l.hold,submitted:!!l.hold?.offer,
 deadline:l.hold&&(!l.hold.offer||own(l,u))?l.hold.until:undefined,
 proposal:l.hold?.offer&&(own(l,u)||l.hold.org===u.org)?{org:l.hold.org,rate:l.hold.rate,days:l.hold.days}:undefined,
 hold:!l.hold?.offer&&l.hold?.org===u.org?l.hold:undefined,negotiating:l.mode==='Negotiation'&&l.threads.length>0})).map(l=>own(l,u)?l:{...l,head:undefined,headRate:undefined,invites:[],threads:l.threads.filter(x=>own(x,u)),pending:l.pending?.org===u.org?l.pending:undefined})
 let fixtures=d.fixtures.filter(f=>own(f.listing,u)||f.buyer===u.org).map(f=>own(f.listing,u)?f:{...f,listing:{...f.listing,head:undefined,headRate:undefined,invites:[]}})
+for(let f of fixtures){
+const row=listings.find(l=>l.id===f.listing.id)
+if(row){row.rate=f.listing.rate;row.fixture=f.id}
+}
 return {t,u,ports,clauses,listings,fixtures,orgs:d.orgs.map((o,i)=>i===u.org?o:{name:o.name}),docs:d.docs.filter(a=>own(a,u)),vessels:d.vessels,rates:d.rates,events:d.events.filter(e=>e.orgs.includes(u.org)).map(({orgs,...item})=>item).reverse(),prefs:d.prefs[u.name]||{watch:[],searches:[]}}
 }
 function action(d,u,b,t){
@@ -149,8 +162,11 @@ check(seller&&['acceptOffer','rejectOffer'].includes(b.op),'Awaiting owner decis
 const {org:buyer,rate,days,until}=l.hold
 check(t<until&&days===l.days,'Offer expired or duration changed')
 if(b.op==='acceptOffer'){
-fix(buyer,rate)
-audit('Offer accepted · '+l.title,buyer)
+headCheck(l)
+// End the decision clock and pause the listing for a full new completion period.
+l.until+=t-l.hold.started
+l.hold={org:buyer,rate,days,accepted:true,started:t,until:t+28800000}
+audit('Offer accepted · 8 hours to complete · '+l.title,buyer)
 }else{
 l.until-=until-t
 delete l.hold
@@ -198,7 +214,7 @@ audit(b.op+' subjects · '+l.title,buyer)
 }else if(b.op==='accept'){
 check(!seller&&['Firm','Conditional'].includes(l.mode))
 headCheck(l)
-if(l.mode==='Firm'){check(l.hold?.org===org&&l.hold.until>t,'Reserve before completing');check(l.rate===l.hold.rate&&l.days===l.hold.days&&b.commercial===true&&b.conditions===true,'Complete both hire reviews');fix(org,l.rate)}
+if(l.mode==='Firm'){check(l.hold?.org===org&&l.hold.until>t,'Reserve before completing');check((l.hold.accepted||l.rate===l.hold.rate)&&l.days===l.hold.days&&b.commercial===true&&b.conditions===true,'Complete both hire reviews');fix(org,l.hold.rate)}
 else{l.status='Pending';l.pending={org,at:t};l.until=t+l.review*60000;audit('Subjects pending · '+l.title,l.org)}
 }else{
 check(['Bid','Negotiation'].includes(l.mode))
@@ -237,7 +253,7 @@ const table=(headers,rows)=>`<div class="panel scroll"><table><thead><tr>${heade
 const metrics=items=>'<div class="metrics">'+items.map(([a,b])=>`<div><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join('')+'</div>'
 const money=l=>l.currency+' '+num(l.rate*(l.unit==='day'?7:1))+' / '+(l.unit==='day'?'week':l.unit),total=l=>l.rate*({day:l.days,month:l.days/30,tonne:l.quantity,lump:1}[l.unit]),badge=s=>`<span class="badge">${esc(s)}</span>`
 const getL=id=>D.listings.find(l=>l.id===+id),getDoc=id=>D.docs.find(d=>d.id===+id),own=l=>l.org===D.u.org,latest=d=>d.versions.at(-1),open=l=>['Open','Pending'].includes(l.status)&&(l.reserved||l.until>now()),status=l=>!open(l)&&['Open','Pending'].includes(l.status)?'Expired':l.status
-const clock=l=>l.reserved&&!l.deadline?'':l.deadline?`<span class="clock" data-time="${l.deadline}"></span>`:l.mode==='Bid'||l.status==='Pending'||own(l)?'Deadline '+date(l.until):''
+const clock=l=>l.status==='Fixed'||l.reserved&&!l.deadline?'':l.deadline?`<span class="clock" data-time="${l.deadline}"></span>`:l.mode==='Bid'||l.status==='Pending'||own(l)?'Deadline '+date(l.until):''
 function tick(){document.querySelectorAll('[data-time]').forEach(el=>{let t=Math.ceil((+el.dataset.time-now())/1000);el.textContent=t<=0?'Expired':[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(x=>String(x).padStart(2,'0')).join(':');el.classList.toggle('warn',t<3600)})}
 async function refreshHolds(){
 if(!D?.u||!['Exchange','Reservations','Negotiations','My listings'].includes(page)||modal.open||document.querySelector('form :focus'))return
@@ -290,28 +306,34 @@ ${Array.from({length:46},(_,i)=>'<path stroke="#efffff" opacity=".3" d="M'+(-285
 <path fill="url(#steel)" d="M-105 -16H76L110 0 76 16H-105Z"/>
 ${Array.from({length:6},(_,i)=>'<g transform="translate('+(-69+i*25)+' 0)"><rect y="-16" width="23" height="32" fill="#6a3426"/><rect y="-16" width="21" height="30" fill="#eb8151" stroke="#ffbd85"/><path stroke="#b55330" stroke-width="18" stroke-dasharray="1 3" d="M10 -15V14"/></g>').join('')}
 <path fill="white" d="M-96 -13H-86V-22H-81V22H-86V13H-96Z"/><path stroke="#0d3549" stroke-width="5" d="M-92 -9V9M-104 -5V5"/><circle cx="94" r="5" fill="#244456"/></g></svg>`}
-const trading=l=>l.submitted?'Offer submitted':l.reserved?'Under negotiation':l.status==='Fixed'?'Under contract':l.status==='Pending'?'Pending approval':status(l)!=='Open'?status(l):'Available'
+const trading=l=>l.submitted?'Offer submitted':l.reserved?'Under negotiation':l.status==='Fixed'?'Under contract':l.status==='Pending'?'Pending approval':status(l)!=='Open'?status(l):({Bid:'Bid only',Conditional:'Approval required',Negotiation:'Private negotiation'})[l.mode]||'Available'
 const actionName=l=>l.status==='Fixed'?'View':l.submitted?own(l)?'Review offer':l.proposal?'View offer':'View':l.hold?'Resume':l.reserved?own(l)?'Manage':l.watching?'Watching':'Notify me':own(l)?'Manage':l.status!=='Open'?'Review':({Firm:'Reserve',Conditional:'Request approval',Bid:'Place bid',Negotiation:'Negotiate'})[l.mode]
 const shortDate=s=>new Date(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})
 function dealButtons(l){
+if(l.status==='Fixed')return l.fixture!=null?btn('View contract','recap',l.fixture,'deal'):'<span class="closed">Closed</span>'
+if(l.reserved){
+let timer=l.deadline?'<div class="deadline">'+clock(l)+'</div>':''
+let review=l.submitted?(own(l)?btn('Review offer','detail',l.id,'deal'):l.proposal?btn('View offer','detail',l.id,'deal'):'Awaiting owner'):l.hold?btn('Complete hire','detail',l.id,'deal'):''
+return '<div class="held">'+timer+review+'</div>'
+}
 return l.mode==='Firm'&&!own(l)&&!l.reserved&&l.status==='Open'&&open(l)&&!['Legal reviewer','Platform administrator'].includes(D.u.role)?
 '<div class="dual">'+btn('Reserve now','reserve',l.id,'primary')+btn('Make offer','makeOffer',l.id,'deal')+'</div>':btn(actionName(l),'detail',l.id,'deal')
 }
 function book(ls){
-return '<div class="orderbook">'+table('Vessel / class|Current position|Delivery port|Delivery dates|Period|Hire / freight|Status|Action|',ls.map(l=>{
+return '<div class="orderbook">'+table('Vessel / class|Current position|Delivery port|Delivery dates|Period|Hire / freight|Status|Actions|',ls.map(l=>{
 let v=D.vessels[l.vessel],label=trading(l),watched=D.prefs.watch.includes(v.id)
 return [btn(l.title,'detail',l.id,'link vesselName')+'<small>'+v.size+' · '+num(v.dwt)+' DWT</small>',
 btn('⌖ '+v.port,'position',l.id,'link port'),'<strong>'+esc(l.port)+'</strong>',
 (l.start<=day(now())?'Now':shortDate(l.start))+' – '+shortDate(l.end)+'<small>'+l.end.slice(0,4)+'</small>',
 l.days+' days<small>'+l.type+'</small>','<b>'+money(l)+'</b>',
-'<span class="status '+label.split(' ')[0]+'">'+label+'</span>'+(l.deadline?'<small class="deadline">'+clock(l)+'</small>':''),
+'<span class="status '+(l.status==='Fixed'?'Fixed':label.split(' ')[0])+'">'+label+'</span>'+(l.reserved&&!l.submitted?'<small>'+(l.accepted?'Offer accepted':'Direct reservation')+'</small>':''),
 dealButtons(l),
 btn(watched?'★':'☆','watch',v.id,'watch')+btn(compare.includes(l.id)?'✓ Compare':'+ Compare','compare',l.id,'link compare')]}))+'</div>'}
 function search(ls){
 let f=filter,opts=a=>[['','Any'],...new Set(a)],input=(label,key,opt,type)=>field(label,key,f[key],opt,type,false)
 let result=ls.filter(l=>{let v=D.vessels[l.vessel];return (!f.q||[v.name,v.IMO,v.type,v.size,l.cargo].join(' ').toLowerCase().includes(f.q.toLowerCase()))&&(!f.state||f.state===trading(l))&&(!f.size||f.size===v.size)&&(!f.mode||f.mode===l.mode)&&(!f.type||f.type===l.type)&&(!f.port||f.port===l.port)&&(!f.pos||f.pos===v.port)&&(!f.from||l.end>=f.from)&&(!f.to||l.start<=f.to)&&(!f.dwt||v.dwt>=+f.dwt)&&(!f.age||new Date().getFullYear()-v.built<=+f.age)&&(!f.days||l.days>=+f.days)&&(!f.price||l.unit==='day'&&l.currency==='USD'&&7*l.rate<=+f.price)&&(!f.cargo||v.cargo===f.cargo)&&(!f.limit||[l.terms.Trading,v.prohibited].join(' ').toLowerCase().includes(f.limit.toLowerCase()))&&(mode!=='Watchlist'||D.prefs.watch.includes(v.id))})
 return `<div class="panel finder">${form('filter',`<div class="fields">${input('Search vessel or IMO','q')}${input('Vessel class','size',opts(D.vessels.map(v=>v.size)))}${input('Delivery port','port',opts(Object.keys(D.ports)))}${input('Status','state',opts(ls.map(trading)))}</div><details><summary>Advanced filters</summary><div class="fields">${input('Offer type','mode',opts(ls.map(l=>l.mode)))}${input('Position','pos',opts(Object.keys(D.ports)))}${input('Cargo','cargo',opts(ls.map(l=>l.cargo)))}${input('Charter','type',opts(ls.map(l=>l.type)))}${input('Min DWT','dwt',null,'number')}${input('Max age','age',null,'number')}${input('Min days','days',null,'number')}${input('Max USD/week','price',null,'number')}${input('From','from',null,'date')}${input('Until','to',null,'date')}${input('Trading / exclusions','limit')}</div></details>${btn('Reset','reset')} ${btn('Save search','save')} `,'Search')}<div class="flex">${D.prefs.searches.map((s,i)=>btn('Saved '+(i+1),'load',i,'link')).join(' ')}</div></div>
-<div class="row"><b>${result.length} offers · ${new Set(result.map(l=>l.vessel)).size} vessels</b><div class="flex tabs">${['List','Map','Calendar','Watchlist'].map(m=>btn(m,'mode',m,m===mode?'active':'')).join('')}${compare.length?btn('Compare ('+compare.length+')','showCompare'):''}</div></div>${mode==='Map'?map(result):mode==='Calendar'?table('Opens|Latest delivery|Vessel|Port',result.sort((a,b)=>a.start.localeCompare(b.start)).map(l=>[l.start,l.end,btn(l.title,'detail',l.id,'link'),l.port])):book(result)}`}
+<div class="row"><b>${result.length} listings · ${new Set(result.map(l=>l.vessel)).size} vessels</b><div class="flex tabs">${['List','Map','Calendar','Watchlist'].map(m=>btn(m,'mode',m,m===mode?'active':'')).join('')}${compare.length?btn('Compare ('+compare.length+')','showCompare'):''}</div></div>${mode==='Map'?map(result):mode==='Calendar'?table('Opens|Latest delivery|Vessel|Port',result.sort((a,b)=>a.start.localeCompare(b.start)).map(l=>[l.start,l.end,btn(l.title,'detail',l.id,'link'),l.port])):book(result)}`}
 
 function map(ls){
 let x=lon=>(180+lon)*3,y=lat=>(90-lat)*3
@@ -322,7 +344,7 @@ ${ls.map(l=>{let v=D.vessels[l.vessel];return `<circle tabindex="0" role="button
 function content(){
 let ls=D.listings.filter(open),active=ls.filter(l=>l.status==='Open'&&!l.reserved),mine=D.listings.filter(own),threads=D.listings.filter(l=>l.threads.length||l.pending||l.proposal||l.hold||l.reserved&&own(l)),heads=D.docs.filter(d=>d.kind==='Head'),pending=D.docs.filter(d=>latest(d).status==='Review'),events=D.events.map(e=>`<div class="event">${esc(e.text)}<small>${date(e.at)} · ${esc(e.by||'Seed')}</small></div>`)
 if(page==='Reservations')return '<p>Active reservations · 8 hours to complete all hire steps</p>'+ls.filter(l=>l.hold).map(l=>'<div class="panel row"><b>'+l.title+' · '+money(l)+' · '+l.days+' days</b>'+clock(l)+btn('Resume agreement','detail',l.id,'primary')+'</div>').join('')+book(ls.filter(l=>!l.submitted&&(l.hold||own(l)&&l.reserved)))
-if(page==='Exchange')return search(ls.concat(D.listings.filter(l=>l.contractedAt)).sort((a,b)=>a.id===0?-1:b.id===0?1:b.id-a.id))
+if(page==='Exchange')return search(ls.concat(D.listings.filter(l=>l.contractedAt)).sort((a,b)=>(a.rank??99)-(b.rank??99)||b.id-a.id))
 if(page==='My listings')return book(mine.reverse())
 if(page==='Negotiations')return book(threads.reverse())
 if(page==='Activity')return '<div class="panel"><h2>Notifications & audit history</h2>'+events.join('')+'</div>'
@@ -339,7 +361,7 @@ return metrics([['Available vessels',active.length],['My active listings',mine.f
 const kv=o=>table('Attribute|Value',Object.entries(o).map(([k,v])=>[esc(k),esc(v)]))
 function economics(l){return metrics([['Indicative value',l.currency+' '+num(total(l))],['Brokerage · '+l.commission+'%',num(total(l)*l.commission/100)],...(l.headRate?[['Head USD/day',num(l.headRate)],['Gross spread / day',num(l.rate-l.headRate)],['Gross spread',num(total(l)-l.headRate*l.days)],['After brokerage',num(total(l)*(1-l.commission/100)-l.headRate*l.days)]]:[])])}
 function makeOffer(l){
-popup('<h2>Make offer · '+l.title+'</h2><p>Listed at '+money(l)+' · '+l.days+' days · Delivery '+esc(l.port)+' '+l.start+' – '+l.end+'</p><p>The owner has 8 hours to decide. The vessel is held during review. Acceptance creates a simulated contract at your proposed rate for the listed duration.</p><details><summary>Review charter terms</summary>'+kv(l.terms)+'</details>'+form('offer','<input type="hidden" name="id" value="'+l.id+'"><div class="fields">'+field('Your offer · '+l.currency+' / '+(l.unit==='day'?'week':l.unit),'amount',+(l.rate*(l.unit==='day'?7:1)).toFixed(2),null,'number')+'</div>','Submit simulated offer'))
+popup('<h2>Make offer · '+l.title+'</h2><p>Listed at '+money(l)+' · '+l.days+' days · Delivery '+esc(l.port)+' '+l.start+' – '+l.end+'</p><p>The owner has 8 hours to decide. The vessel is held during review. Acceptance starts a new 8-hour negotiation at your proposed rate. Complete the hire within that time to secure the contract.</p><details><summary>Review charter terms</summary>'+kv(l.terms)+'</details>'+form('offer','<input type="hidden" name="id" value="'+l.id+'"><div class="fields">'+field('Your offer · '+l.currency+' / '+(l.unit==='day'?'week':l.unit),'amount',+(l.rate*(l.unit==='day'?7:1)).toFixed(2),null,'number')+'</div>','Submit simulated offer'))
 }
 function detail(id){
 let l=getL(id),v=D.vessels[l.vessel],seller=own(l),controls='',ids=seller?[...new Set(l.threads.map(r=>r.org))]:[D.u.org]
@@ -379,12 +401,12 @@ let underlying=source?.head!=null?getDoc(source.head):source
 if(b.type==='Relet'&&(!underlying||underlying.kind!=='Head'||underlying.vessel!==v.id))throw Error('Choose a matching head charter from Contracts')
 let a={...(source?latest(source).terms:D.clauses),Cargo:v.cargo,Delivery:source?latest(source).terms.Delivery:v.port,Days:source?.kind==='Relet'?latest(source).terms.Days:'365'}
 draft={vessel:v.id,head:b.type==='Relet'?underlying.id:null,type:b.type,mode:b.mode}
-popup(`<h2>2 / 2 · ${v.name} · ${b.mode}</h2><p>Available ${v.available} · ${v.cargo} · ${v.port}</p>`+form('publish','<div class="fields">'+field('Rate / minimum bid','rate',source?.kind==='Relet'?latest(source).rate*7:700000,null,'number')+field('Currency','currency','USD',['USD','EUR','GBP','JPY'])+field('Unit','unit','week',['week','month','tonne','lump'])+field('Quantity (tonne basis)','quantity',1,null,'number')+field('Commission %','commission',1.25,null,'number')+field('Listing validity · minutes','minutes',10080,null,'number')+field('Earliest delivery','start',v.available>day(now())?v.available:day(now()),null,'date')+field('Latest delivery','end',day(Math.max(Date.parse(v.available),now())+604800000),null,'date')+field('Audience','visibility','Public',['Public','Invite','Approved'])+field('Invite only · organisation','invite',1,D.orgs.flatMap((o,i)=>i===D.u.org?[]:[[i,o.name]]))+field('Conditional subjects','subjects','Credit and cargo clearance')+field('Subject period · min','review',60,null,'number')+'</div><h3>Shared commercial terms</h3>'+termFields(a),'Publish simulated offer'))}
+popup(`<h2>2 / 2 · ${v.name} · ${b.mode}</h2><p>Available ${v.available} · ${v.cargo} · ${v.port}</p>`+form('publish','<div class="fields">'+field('Rate / minimum bid','rate',source?.kind==='Relet'?latest(source).rate*7:100000,null,'number')+field('Currency','currency','USD',['USD','EUR','GBP','JPY'])+field('Unit','unit','week',['week','month','tonne','lump'])+field('Quantity (tonne basis)','quantity',1,null,'number')+field('Commission %','commission',1.25,null,'number')+field('Listing validity · minutes','minutes',10080,null,'number')+field('Earliest delivery','start',v.available>day(now())?v.available:day(now()),null,'date')+field('Latest delivery','end',day(Math.max(Date.parse(v.available),now())+604800000),null,'date')+field('Audience','visibility','Public',['Public','Invite','Approved'])+field('Invite only · organisation','invite',1,D.orgs.flatMap((o,i)=>i===D.u.org?[]:[[i,o.name]]))+field('Conditional subjects','subjects','Credit and cargo clearance')+field('Subject period · min','review',60,null,'number')+'</div><h3>Shared commercial terms</h3>'+termFields(a),'Publish simulated offer'))}
 function edit(d=null,head=null,copy=null){
 let v=d?latest(d):head?latest(head):null,a=copy||v?.terms||D.clauses
 if(head)a={...a,Days:'365',Cargo:D.vessels[head.vessel].cargo,Subcharter:'Denied'}
 draft={id:d?.id,version:d?.versions.length,head:head?.id}
-popup('<h2>'+(d?'Add version · '+esc(d.title):head?'Propose relet':'New private document')+'</h2>'+form('document','<div class="fields">'+(d?'':field('Document name','title',head?'Relet · '+head.title:'')+field('Kind','kind',head?'Relet':'Head',['Head','Template','Relet','External','Clause','Vessel record'])+field('Vessel','vessel',head?.vessel??0,vesselOptions(true)))+field('Hire USD/day','rate',head?100000:v?.rate||40000,null,'number')+'</div><p class="sub">Enter terms manually. Head days represent remaining authorised days. Use invented data only.</p>'+termFields(a)+(head?btn('Preview conflicts','preview')+'<div id="preview"></div>':''),'Save for review'))}
+popup('<h2>'+(d?'Add version · '+esc(d.title):head?'Propose relet':'New private document')+'</h2>'+form('document','<div class="fields">'+(d?'':field('Document name','title',head?'Relet · '+head.title:'')+field('Kind','kind',head?'Relet':'Head',['Head','Template','Relet','External','Clause','Vessel record'])+field('Vessel','vessel',head?.vessel??0,vesselOptions(true)))+field('Hire USD/day','rate',head?100000/7:v?.rate||40000/7,null,'number')+'</div><p class="sub">Enter terms manually. Head days represent remaining authorised days. Use invented data only.</p>'+termFields(a)+(head?btn('Preview conflicts','preview')+'<div id="preview"></div>':''),'Save for review'))}
 function documentView(id,index){
 let d=getDoc(id),v=d.versions[index??d.versions.length-1]
 popup(`<h2>${esc(d.title)}</h2><p>${d.kind} · ${D.vessels[d.vessel].name} · USD ${num(v.rate)}/day · ${badge(v.status)}</p>
@@ -426,7 +448,8 @@ if(b.op==='comment')b.version=getDoc(b.id).versions.length
 if(b.op==='choose')return edit(null,getDoc(b.source))
 if(b.op==='diff')return popup('<h2>Contract comparison</h2>'+report(latest(getDoc(b.source)).terms,latest(getDoc(b.target)).terms))
 await api(b)
-if(b.op==='quote'||b.op==='offer')detail(b.id)
+if(b.op==='quote')detail(b.id)
+if(b.op==='offer'){page='Exchange';mode='List';filter={};render();toast('Offer submitted · owner has 8 hours to decide')}
 if(b.op==='publish'){page='My listings';render()}
 if(b.op==='comment'||b.op==='document')documentView(b.id??D.docs.at(-1).id)
 }catch(e){f.querySelector('.error').textContent=e.message}})
@@ -456,7 +479,11 @@ case 'new':return listing()
 case 'confirm':return popup('<h2>Review simulated acceptance</h2><p>'+l.title+' · '+money(l)+' · '+l.days+' days · '+clock(l)+'</p><p>'+l.start+' – '+l.end+' · '+(l.mode==='Conditional'?esc(l.subjects)+' · '+l.review+' min review':'Locked for 8 hours from reservation · complete both steps before expiry')+'</p>'+economics(l)+kv(l.terms)+(l.hold?'<div class="steps"><label><input type="checkbox" id="commercial"> 1. Confirm hire, duration and delivery dates</label><label><input type="checkbox" id="conditions"> 2. Agree to the simulated charter terms</label></div>':'')+btn(l.hold?'Complete simulated hire':'Submit conditional request','accept',id,'primary'))
 case 'makeOffer':return makeOffer(l)
 case 'acceptOffer':case 'rejectOffer':case 'reserve':case 'notify':case 'release':case 'accept':case 'withdraw':case 'lift':case 'extend':case 'reject':case 'select':
-await api({op:a,id,rev:l.rev,buyer:n,minutes:60,commercial:$('#commercial')?.checked,conditions:$('#conditions')?.checked});if(getL(id)?.status==='Fixed'){page='Exchange';render();toast('Under contract · simulated recap saved in Fixtures')}else if(getL(id))detail(id);return
+await api({op:a,id,rev:l.rev,buyer:n,minutes:60,commercial:$('#commercial')?.checked,conditions:$('#conditions')?.checked});if(getL(id)?.status==='Fixed'){page='Exchange';render();toast('Under contract · simulated recap saved in Fixtures')}
+else if(['reserve','acceptOffer','rejectOffer','release'].includes(a)){
+page='Exchange';mode='List';filter={};render()
+toast(({reserve:'Under negotiation · select Complete hire to continue',acceptOffer:'Offer accepted · client has 8 hours to complete',rejectOffer:'Offer rejected · vessel available',release:'Vessel available again'})[a])
+}else if(getL(id))detail(id);return
 case 'watch':case 'approveOrg':return await api({op:a,id})
 case 'recap':return popup('<h2>Fixture recap</h2>'+btn('Export recap & draft','export',id)+economics(f.listing)+'<pre style="white-space:pre-wrap">'+esc(recap(f))+'</pre>')
 case 'export':return download(recap(f))
