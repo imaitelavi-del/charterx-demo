@@ -453,7 +453,7 @@ function durationFields(l,max=minimumWeeks(l)){
  return '<div class="duration"><label>Min · weeks<input aria-label="Minimum weeks" type="number" value="'+min+'" readonly></label><label>Max · weeks<input aria-label="Maximum weeks" name="maxWeeks" type="number" min="'+min+'" step="1" required value="'+max+'"></label></div>'
 }
 function hireActions(l){
- return '<div class="hireActions">'+durationFields(l)+'<div class="dual">'+btn('Reserve now','reserve',l.id,'primary')+btn('Make offer','makeOffer',l.id,'deal')+'</div></div>'
+ return '<div class="hireActions"><div class="dual">'+btn('Reserve now','reserve',l.id,'primary')+btn('Make offer','makeOffer',l.id,'deal')+'</div></div>'
 }
 const shortDate=s=>new Date(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})
 function dealButtons(l){
@@ -501,8 +501,17 @@ return metrics([['Available vessels',active.length],['My active listings',mine.f
 }
 const kv=o=>table('Attribute|Value',Object.entries(o).map(([k,v])=>[esc(k),esc(v)]))
 function economics(l){return metrics([['Indicative value',l.currency+' '+num(total(l))],['Brokerage · '+l.commission+'%',num(total(l)*l.commission/100)],...(l.headRate?[['Head USD/day',num(l.headRate)],['Gross spread / day',num(l.rate-l.headRate)],['Gross spread',num(total(l)-l.headRate*l.days)],['After brokerage',num(total(l)*(1-l.commission/100)-l.headRate*l.days)]]:[])])}
-function makeOffer(l,max){
-popup('<h2>Make offer · '+l.title+'</h2><p>Listed at '+money(l)+' · '+period(l)+' · Delivery '+esc(l.port)+' '+l.start+' – '+l.end+'</p><p>The owner has 8 hours to decide. The vessel is held during review. Acceptance starts a new 8-hour negotiation at your proposed rate. Complete the hire within that time to secure the contract.</p><details><summary>Review charter terms</summary>'+'<div class="offerTerms">'+kv({...l.terms,Days:max*7})+'</div>'+'</details>'+form('offer','<input type="hidden" name="id" value="'+l.id+'">'+durationFields(l,max)+'<div class="fields">'+field('Your offer · '+l.currency+' / '+(l.unit==='day'?'week':l.unit),'amount',+(l.rate*(l.unit==='day'?7:1)).toFixed(2),null,'number')+'</div>','Submit simulated offer'))
+function hireDialog(l,offer){
+ const weeks=minimumWeeks(l)
+ const heading=offer?'Make offer':'Reserve now'
+ const note=offer?'The owner has 8 hours to decide. Acceptance starts a fresh 8-hour window to complete hire.':'Confirm to lock this rate and duration for 8 hours. Closing this window leaves the ship available.'
+ const price=offer?field('Your offer · '+l.currency+' / '+(l.unit==='day'?'week':l.unit),'amount',+(l.rate*(l.unit==='day'?7:1)).toFixed(2),null,'number'):''
+ const fields='<input type="hidden" name="id" value="'+l.id+'">'+durationFields(l, weeks)+price+
+   '<details><summary>Review charter terms</summary><div class="offerTerms">'+kv({...l.terms,Days:weeks*7})+'</div></details>'
+ popup('<h2>'+heading+' · '+esc(l.title)+'</h2><p>'+money(l)+' · Delivery '+esc(l.port)+' · '+l.start+' – '+l.end+'</p><p>'+note+'</p>'+
+   form(offer?'offer':'reserve',fields,offer?'Submit simulated offer':'Confirm reservation'))
+
+
 }
 function detail(id){
 let l=getL(id),v=D.vessels[l.vessel],seller=own(l),controls='',ids=seller?[...new Set(l.threads.map(r=>r.org))]:[D.u.org]
@@ -571,7 +580,7 @@ else if(k!=='upload')b[k]=['id','vessel','buyer','invite','rate','minutes','comm
 if(terms.Cargo)b.terms=terms
 return b}
 document.addEventListener('input',e=>{
- if(e.target.name==='maxWeeks'&&e.target.closest('form[data-op=offer]')){
+ if(e.target.name==='maxWeeks'&&e.target.closest('form[data-op=offer],form[data-op=reserve]')){
   const l=getL(e.target.form.elements.id.value)
   $('.offerTerms').innerHTML=kv({...l.terms,Days:e.target.validity.valid?e.target.valueAsNumber*7:'Invalid duration'})
   return
@@ -599,13 +608,14 @@ if(file){if(file.size>4194304)throw Error('File exceeds 4 MiB')
 b.ext=file.name.split('.').pop().toLowerCase().replace('jpeg','jpg')
 b.data=await new Promise((resolve,reject)=>{let r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(file)})}}
 if(b.op==='quote'&&getL(b.id).unit==='day')b.rate/=7
-if(['offer','quote','reprice'].includes(b.op))b.rev=getL(b.id).rev
+if(['reserve','offer','quote','reprice'].includes(b.op))b.rev=getL(b.id).rev
 if(b.op==='comment')b.version=getDoc(b.id).versions.length
 if(b.op==='choose')return edit(null,getDoc(b.source))
 if(b.op==='diff')return popup('<h2>Contract comparison</h2>'+report(latest(getDoc(b.source)).terms,latest(getDoc(b.target)).terms))
 await api(b)
 if(b.op==='quote')detail(b.id)
 if(b.op==='offer'){page='Exchange';mode='List';filter={};render();toast('Offer submitted · owner has 8 hours to decide')}
+if(b.op==='reserve'){page='Exchange';mode='List';filter={};render();toast('Under negotiation · '+b.maxWeeks+' weeks locked for 8 hours')}
 if(b.op==='publish'){page='My listings';render()}
 if(b.op==='comment'||b.op==='document')documentView(b.id??D.docs.at(-1).id)
 }catch(e){f.querySelector('.error').textContent=e.message}})
@@ -633,15 +643,7 @@ case 'position':{let v=D.vessels[l.vessel];return popup('<h2>'+l.title+'</h2><p>
 case 'detail':return detail(id)
 case 'new':return listing()
 case 'confirm':return popup('<h2>Review simulated acceptance</h2><p>'+l.title+' · '+money(l)+' · '+duration(l.days)+' · '+clock(l)+'</p><p>'+l.start+' – '+l.end+' · '+(l.mode==='Conditional'?esc(l.subjects)+' · '+l.review+' min review':'Locked for 8 hours from reservation · complete both steps before expiry')+'</p>'+economics(l)+kv(l.terms)+(l.hold?'<div class="steps"><label><input type="checkbox" id="commercial"> 1. Confirm hire, duration and delivery dates</label><label><input type="checkbox" id="conditions"> 2. Agree to the simulated charter terms</label></div>':'')+btn(l.hold?'Complete simulated hire':'Submit conditional request','accept',id,'primary'))
-case 'makeOffer':case 'reserve':{
- const input=el.closest('.hireActions').querySelector('[name=maxWeeks]')
- if(!input.reportValidity())return
- const maxWeeks=input.valueAsNumber
- if(a==='makeOffer')return makeOffer(l,maxWeeks)
- await api({op:a,id,rev:l.rev,maxWeeks})
- page='Exchange';mode='List';filter={};render()
- return toast('Under negotiation · '+maxWeeks+' weeks locked for 8 hours')
-}
+case 'makeOffer':case 'reserve':return hireDialog(l,a==='makeOffer')
 case 'acceptOffer':case 'rejectOffer':case 'notify':case 'release':case 'accept':case 'withdraw':case 'lift':case 'extend':case 'reject':case 'select':
 await api({op:a,id,rev:l.rev,buyer:n,minutes:60,commercial:$('#commercial')?.checked,conditions:$('#conditions')?.checked});if(getL(id)?.status==='Fixed'){page='Exchange';render();toast('Under contract · simulated recap saved in Fixtures')}
 else if(['acceptOffer','rejectOffer','release'].includes(a)){
