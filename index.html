@@ -243,10 +243,60 @@ form[data-op=publish] label[hidden]{display:none}
  .mast{gap:7px}
  #content .orderbook td{overflow-wrap:anywhere}
 }
+
+/* Vessel taxonomy */
+.categoryField{position:relative;min-width:0}
+.categoryField label{display:block}
+.catLabel{display:flex;align-items:center;gap:5px;max-width:186px;white-space:normal;font-size:12px;line-height:1.3;color:var(--accent);margin-top:3px}
+body #content button.catInfo{display:inline-grid;place-items:center;flex:none;width:17px;height:17px;min-width:0;padding:0;margin:0;line-height:1;border-radius:50%;font:600 12px/1 Georgia,serif;border:1px solid currentColor;background:transparent;color:var(--accent);cursor:help;position:relative}
+body #content .categoryField button.catInfo{position:absolute;top:0;left:60px}
+.catInfo:after{position:absolute;content:"";inset:-4px;border-radius:50%}
+body #content button.catInfo:is(:hover,:focus-visible){color:var(--bg);background:var(--accent);border-color:var(--accent)}
+.catTip{position:fixed;inset:auto;margin:0;width:min(300px,calc(100vw - 20px));padding:12px 15px;background:var(--panel);color:var(--ink);border:1px solid var(--accent);border-radius:12px;box-shadow:0 12px 32px #03122043;font-size:14px;line-height:1.5;pointer-events:none;z-index:100}
+.catSummary{margin:14px 0;padding:13px 16px;border:1px solid var(--line);background:var(--tint);border-radius:12px}
+.catSummary strong{color:var(--accent);font-size:15px}
+.catSummary p{margin:3px 0 0;font-size:14px;color:var(--ink)}
+#content .finder form>.fields{grid-template-columns:1.15fr 1.38fr 1fr 1fr 1fr 1fr}
+@media(max-width:1200px){#content .finder form>.fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){#content .finder form>.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.catLabel{margin:6px 0}.categoryField{grid-column:span 2;grid-row:1}}
 </style></head><body><div id="root">Opening CharterX…</div><dialog></dialog><div role="status" id="toast" hidden></div><script>const classes={
 'Dry bulk':'Kamsarmax:82 Handysize:35 Handymax:45 Supramax:56 Ultramax:64 Panamax:76 Post-Panamax:96 Capesize:180 Newcastlemax:208 VLOC:300 Valemax:400',
 Tanker:'VLCC:300 MR1:37 MR2:49 LR1:73 LR2:108 Panamax:70 Aframax:110 Suezmax:155 ULCC:420 Chemical:30 Handysize:27',
 Other:'Container:90 LNG:88 LPG:52 General-cargo:14 Multipurpose:20 Heavy-lift:28 Ro-Ro:18 Vehicle-carrier:21 Reefer:16'}
+// Display categories are independent of charter type and physical size class.
+// Keep legacy family codes so existing local records resolve without rewriting them.
+const categories=[
+ ['Tankers','Carry bulk liquids such as crude oil, refined petroleum products and chemicals.','Tanker'],
+ ['Bulk carriers','Carry unpackaged dry cargo such as ore, coal, grain and cement.','Dry bulk'],
+ ['Combination carriers','Switch between dry bulk and liquid bulk cargoes.','Other','OBO:80','Dry or liquid bulk','80,000 DWT'],
+ ['Container ships','Carry standardised intermodal containers measured in TEU and FEU.','Other','Container:90','Containers','7,500 TEU'],
+ ['General cargo ships','Carry mixed dry cargo, breakbulk and project cargo.','Other','General-cargo:14 Multipurpose:20 Heavy-lift:28','Breakbulk','14,000 DWT'],
+ ['Refrigerated cargo carriers','Transport temperature-controlled perishables in refrigerated holds. A declining segment of the fleet.','Other','Reefer:16','Perishables','18,000 m³'],
+ ['Gas carriers','Carry liquefied gases other than LNG, including LPG, ammonia, ethylene and CO₂.','Other','LPG:52 Ammonia:35 Ethylene:20 CO₂:12','LPG','65,000 m³'],
+ ['LNG carriers','Transport liquefied natural gas at approximately −162°C.','Other','LNG:88','LNG','171,600 m³'],
+ ['RoRo cargo vehicle carriers','Carry cars, trucks and other wheeled cargo that roll on and off the vessel.','Other','Vehicle-carrier:21','Vehicles','6,300 CEU'],
+ ['RoRo cargo ships','Carry roll-on/roll-off freight and no more than 12 passengers.','Other','Ro-Ro:18','Wheeled freight','3,000 lane m'],
+ ['RoRo passenger ships','Ro-Pax vessels carry wheeled cargo and more than 12 passengers.','Other','Ro-Pax:8','Passengers and vehicles','750 passengers'],
+ ['Passenger ships','Carry more than 12 passengers, excluding cruise ships and Ro-Pax vessels.','Other','Ferry:2','Passengers','450 passengers'],
+ ['Cruise passenger ships','Provide multi-day leisure voyages with full hotel accommodation.','Other','Cruise:12','Cruise passengers','2,500 passengers'],
+ ['Offshore','Support oil, gas and offshore wind operations, including PSV, AHTS, OCV and FPSO vessels.','Other','PSV:5 AHTS:4 OCV:10 FPSO:160','Offshore supply','850 m² deck'],
+ ['Dredging','Excavate the seabed for navigation, port works and land reclamation.','Other','Hopper-dredger:12','Dredged material','8,000 m³ hopper'],
+ ['Inland waterways','Operate on rivers, canals and lakes rather than the open sea.','Other','River-barge:2','Inland freight','2,000 DWT'],
+ ['Fishing','Catch, process or transport marine resources commercially.','Other','Trawler:1','Fish','1,200 m³ hold'],
+ ['Port and tugs','Provide port services, including harbour and ocean towage, pilotage and service craft.','Other','Tug:1 Pilot-boat:1','Towage','65 t bollard pull'],
+ ['Navy','Government vessels used for military and law-enforcement duties.','Other','Patrol:1','Government service','Patrol craft'],
+ ['Other','Includes barges, yachts, research vessels and non-ship structures outside the other categories.','Other','Research:2 Yacht:1 Barge:8','Research equipment','24 berths']
+].map(([name,description,type,spec=classes[type],cargo,capacity])=>({
+ name,description,type,spec,cargo,capacity,sizes:spec.split(' ').map(item=>item.split(':')[0])
+}))
+classes.Other=categories.filter(c=>c.type==='Other').map(c=>c.spec).join(' ')
+function categoryOf(v){
+ return categories.find(c=>c.type===v.type&&c.sizes.includes(v.size))??categories.at(-1)
+}
+const exampleIds=[3,5,6,7,9,10,11,13,14,15,17,18,19,21,22,23,25,26]
+const otherClasses=categories.slice(2).flatMap(c=>c.spec.split(' ').slice(1)).concat(classes.Other.split(' '))
+
+
 // World Port Index reference points (Singapore uses Keppel). Synthetic tracks use separate offshore anchors.
 const ports={Singapore:[1.283333,103.85],Rotterdam:[51.9,4.483333],Fujairah:[25.166667,56.333333],Santos:[-23.95,-46.3],Houston:[29.75,-95.283333],Busan:[35.1,129.033333],Durban:[-29.866667,31.066667],'Port Hedland':[-20.316667,118.583333],Piraeus:[37.933333,23.65],Vancouver:[49.283333,-123.116667],Shanghai:[31.216667,121.5],Mumbai:[18.966667,72.866667],Lagos:[6.4,3.4],Valparaiso:[-33.033333,-71.616667]}
 const approaches={Singapore:[1.231,104.03],Rotterdam:[52.026,3.845],Fujairah:[25.18,56.47],Santos:[-24.12,-46.28],Houston:[29.24,-94.56],Busan:[34.97,129.17],Durban:[-29.92,31.18],'Port Hedland':[-20.17,118.52],Piraeus:[37.845,23.585],Vancouver:[49.29,-123.295],Shanghai:[31.22,122.18],Mumbai:[18.84,72.72],Lagos:[6.31,3.42],Valparaiso:[-32.963,-71.69]}
@@ -266,8 +316,14 @@ const day=t=>new Date(t).toISOString().slice(0,10)
 function seed(t=Date.now()){
 let orgs=['Meridian Bulk','Straits Trading','Sound Brokers',...Array.from({length:17},(_,i)=>'CX Maritime '+(i+4))].map((name,i)=>({name,roles:i===0?[roles[0],roles[2]]:[roles[i===1?1:i===2?5:0]],approved:i===0?[1,2]:[]})),names=Object.keys(ports)
 let vessels=Array.from({length:100},(_,id)=>{
-let type=id>=82?'Other':id%2?'Tanker':'Dry bulk',options=classes[type].split(' '),[size,n]=options[(type==='Other'?id:Math.floor(id/2))%options.length].split(':'),dwt=n*1000+id*9,port=names[id*5%14],bulk=type==='Dry bulk',tank=type==='Tanker',cargo=bulk?'Grain':tank?(['MR1','MR2','LR1','LR2'].includes(size)?'Products':'Oil'):size
-return {id,name:'CX '+['Aster','Boreal','Calypso','Dawn','Eclipse','Fjord','Gale','Horizon','Indigo','Jade'][id%10]+' '+(101+id),org:id%4===0?0:3+id%17,type,size,dwt,port,cargo,destination:names[(id+3)%14],...providers.tracking(port,id,t),built:2022-id%16,IMO:'SIM-'+(1000000+id),MMSI:'TEST-'+id,call:'CX'+id,flag:['Malta','Liberia','Panama'][id%3],yard:'CX Yard '+id%5,owner:'CX Hull SPV '+id,operator:'CX Marine '+id%4,society:'Demo Class',GT:Math.round(dwt*.58),NT:Math.round(dwt*.34),capacity:size==='Container'?'7500 TEU':size==='Vehicle-carrier'?'6300 CEU':size==='Ro-Ro'?'3000 lane m':Math.round(dwt*(bulk?1.26:size==='LNG'?1.95:1.1))+' m³',LOA:Math.round(90+Math.sqrt(dwt)*.49)+' m',beam:Math.round(16+Math.sqrt(dwt)*.08)+' m',draft:(7+Math.sqrt(dwt)*.022).toFixed(1)+' m',speed:'13 kn',fuel:'VLSFO · '+Math.round(12+dwt/6000)+' t/day',scrubber:id%2?'Yes':'No',ice:'None',configuration:bulk?(dwt>90000?'9 holds · gearless':'7 holds · hatch covers'):tank?'12 tanks · segregated pumps':'Dedicated '+size,prohibited:'Hazardous waste',limits:clauses.Trading,insurance:'Synthetic P&I '+id,available:day(t+(id%12+1)*86400000)}
+const example=exampleIds.indexOf(id)
+const extra=example>=0?categories[example+2].spec.split(' ')[0]:id>=82?otherClasses[id-82]:null
+let type=extra?'Other':id%2?'Tanker':'Dry bulk',options=classes[type].split(' '),[size,n]=(extra||options[(type==='Other'?id:Math.floor(id/2))%options.length ]).split(':'),dwt=n*1000+id*9,port=names[id*5%14],bulk=type==='Dry bulk',tank=type==='Tanker',cargo=bulk?'Grain':tank?(['MR1','MR2','LR1','LR2'].includes(size)?'Products':'Oil'):size
+const category=categoryOf({type,size})
+if(category.cargo)cargo=category.sizes[0]===size?category.cargo:size
+if(size==='Chemical')cargo='Chemicals'
+if(category.name==='Inland waterways')port='Rotterdam'
+return {id,name:'CX '+['Aster','Boreal','Calypso','Dawn','Eclipse','Fjord','Gale','Horizon','Indigo','Jade'][id%10]+' '+(101+id),org:id%4===0?0:3+id%17,type,size,dwt,port,cargo,destination:names[(id+3)%14],...providers.tracking(port,id,t),built:2022-id%16,IMO:'SIM-'+(1000000+id),MMSI:'TEST-'+id,call:'CX'+id,flag:['Malta','Liberia','Panama'][id%3],yard:'CX Yard '+id%5,owner:'CX Hull SPV '+id,operator:'CX Marine '+id%4,society:'Demo Class',GT:Math.round(dwt*.58),NT:Math.round(dwt*.34),capacity:(category.sizes[0]===size?category.capacity:null)??(size==='Container'?'7500 TEU':size==='Vehicle-carrier'?'6300 CEU':size==='Ro-Ro'?'3000 lane m':Math.round(dwt*(bulk?1.26:size==='LNG'?1.95:1.1))+' m³'),LOA:Math.round(90+Math.sqrt(dwt)*.49)+' m',beam:Math.round(16+Math.sqrt(dwt)*.08)+' m',draft:(7+Math.sqrt(dwt)*.022).toFixed(1)+' m',speed:'13 kn',fuel:'VLSFO · '+Math.round(12+dwt/6000)+' t/day',scrubber:id%2?'Yes':'No',ice:'None',configuration:bulk?(dwt>90000?'9 holds · gearless':'7 holds · hatch covers'):tank?'12 tanks · segregated pumps':'Dedicated '+size,prohibited:'Hazardous waste',limits:clauses.Trading,insurance:'Synthetic P&I '+id,available:day(t+(id%12+1)*86400000)}
 })
 let docs=Array.from({length:15},(_,id)=>({id,org:0,title:['Aster • Five-year head','Aster • Restricted cargo','Aster • No relet rights','Meridian standard'][id]||'Charter '+id,kind:id===3?'Template':'Head',vessel:0,comments:[],versions:[{at:t,by:'Seed',rate:40000/7,terms:{...clauses,...(id===1?{Cargo:'Ore'}:id===2?{Subcharter:'Denied'}:{})},status:id===3?'Approved':'Review'}]}))
 let listings=vessels.slice(0,50).map((v,id)=>({id,org:v.org,vessel:id,mode:'Firm',title:v.name,rate:({0:100000,20:80000,24:90000,28:120000,40:40000}[id]??(40000+((id*17)%81)*1000))/7,unit:'day',currency:'USD',commission:1.25,quantity:1,days:365,start:v.available,end:day(t+(id%12+7)*86400000),port:v.port,cargo:v.cargo,terms:{...clauses,Cargo:v.cargo,Delivery:v.port,Days:'365'},head:id===0?0:null,headVersion:1,headRate:id===0?40000/7:null,type:id?'Time':'Relet',visibility:'Public',invites:[],subjects:'Credit and cargo clearance',review:60,until:t+(id===0?180:60+id*75)*60000,status:id>=40?'Fixed':'Open',rev:1,threads:[]}))
@@ -281,7 +337,7 @@ for(let l of listings.slice(0,40)){
   const v=vessels[l.vessel]
   const routes=['Singapore','Fujairah','Busan','Houston','Rotterdam','Shanghai','Piraeus','Santos','Mumbai','Vancouver','Durban','Port Hedland','Valparaiso','Lagos']
   if(!l.id){v.port='Port Hedland';Object.assign(v,providers.tracking(v.port,0,t))}
-  l.port=l.terms.Delivery=l.id%9===8?v.port:routes[l.id%14]
+  l.port=l.terms.Delivery=v.size==='River-barge'||l.id%9===8?v.port:routes[l.id%14]
   v.destination=l.port
   const daysAway=l.port===v.port?0:9+l.id%24
   v.available=l.start=day(t+daysAway*86400000)
@@ -366,13 +422,14 @@ if(b.op==='addVessel'){
  check([roles[0],roles[2],roles[4],roles[6]].includes(u.role),'Fleet access required')
  const port=pick(b.port,Object.keys(ports)),type=pick(b.type,Object.keys(classes))
  const size=pick(b.size,classes[type].split(' ').map(x=>x.split(':')[0]))
- const sample=d.vessels.find(v=>v.type===type&&v.size===size)
+ const matches=v=>v.type===type&&v.size===size
+ const sample=d.vessels.find(matches)||seed(t).vessels.find(matches)
  check(sample,'Select a supported vessel class')
  const id=d.vessels.length,name='CX '+str(b.name,40)
  check(/^CX [a-zA-Z0-9 -]+$/.test(name)&&!d.vessels.some(v=>v.name.toLowerCase()===name.toLowerCase()),'Use a unique fictional name with letters, numbers or spaces')
  const dwt=number(b.dwt,1,600000)
  check(Number.isInteger(dwt),'Enter whole tonnes')
- d.vessels.push({...sample,id,name,org,dwt,port,destination:port,owner:d.orgs[org].name,operator:d.orgs[org].name,IMO:'SIM-X'+id,MMSI:'TEST-X'+id,call:'X'+id,available:day(t),...providers.tracking(port,id,t)})
+ d.vessels.push({...sample,id,name,org,dwt,capacity:sample.capacity.endsWith(' DWT')?dwt.toLocaleString('en-GB')+' DWT':sample.capacity,port,destination:port,owner:d.orgs[org].name,operator:d.orgs[org].name,IMO:'SIM-X'+id,MMSI:'TEST-X'+id,call:'X'+id,available:day(t),...providers.tracking(port,id,t)})
  audit('Registered synthetic vessel · '+name);return
 }
 function headCheck(l){
@@ -540,7 +597,7 @@ function publicInfo(key){
  popup('<h2>'+ (item?item[0]:key)+'</h2>'+rows.map(([title,body])=>'<section class="story"><h3>'+title+'</h3><p>'+body+'</p></section>').join(''))
 }
 function home(){
- D=null;draft=null;compare=[];filter={};mode='List';chart='Kamsarmax';page='Exchange';deskFilters={};pendingListing=stageValues=listingValues=null
+ D=null;draft=null;compare=[];filter={};mode='List';chart='Kamsarmax';page='Exchange';deskFilters={};pendingListing=stageValues=listingValues=null;dismissCategory()
  modal.close();modal.innerHTML='';$('#toast').hidden=true
  root.innerHTML=`<main class="front">
    <div class="horizon"><div class="wordmark">Charter<span>X</span></div>
@@ -688,10 +745,69 @@ return '<div class="held">'+timer+review+'</div>'
 return l.mode==='Firm'&&!own(l)&&!l.reserved&&l.status==='Open'&&open(l)&&!['Legal reviewer','Platform administrator'].includes(D.u.role)?
 hireActions(l):btn(actionName(l),'detail',l.id,'deal')
 }
+const categoryNames=categories.map(c=>c.name)
+function categoryBlock(c){
+ return '<div class="catSummary"><strong>'+esc(c.name)+'</strong><p>'+esc(c.description)+'</p></div>'
+}
+function categoryIcon(c){
+ const name=c?.name||'Vessel categories'
+ const description=c?.description||'Choose a category to see its purpose and filter the available vessel classes.'
+ return '<button type="button" class="catInfo" aria-label="About '+esc(name)+'" aria-description="'+esc(description)+'" data-note="'+esc(description)+'">i</button>'
+}
+function categoryLabel(v){
+ const c=categoryOf(v)
+ return '<span class="catLabel">'+esc(c.name)+categoryIcon(c)+'</span>'
+}
+function classOptions(name){
+ const c=categories.find(c=>c.name===name)
+ return c?c.sizes:[...new Set(categories.flatMap(c=>c.sizes))].sort()
+}
+let tipOwner,categoryTip
+function dismissCategory(){
+ categoryTip?.remove()
+ categoryTip=tipOwner=null
+}
+function explainCategory(button){
+ if(!button||button===tipOwner)return
+ dismissCategory()
+ tipOwner=button
+ categoryTip=document.createElement('div')
+ categoryTip.className='catTip'
+ categoryTip.role='tooltip'
+ categoryTip.textContent=button.dataset.note
+ document.body.append(categoryTip)
+ if(categoryTip.showPopover){categoryTip.popover='manual';categoryTip.showPopover()}
+ const r=button.getBoundingClientRect(),w=categoryTip.offsetWidth,h=categoryTip.offsetHeight
+ categoryTip.style.left=Math.max(10,Math.min(innerWidth-w-10,r.left+r.width/2-w/2))+'px'
+ categoryTip.style.top=Math.max(8,r.bottom+h+12>innerHeight?r.top-h-7:r.bottom+7)+'px'
+}
+document.addEventListener('pointerover',e=>{if(e.pointerType!=='touch')explainCategory(e.target.closest('.catInfo'))})
+document.addEventListener('pointerout',e=>{if(e.pointerType!=='touch'&&e.target===tipOwner&&document.activeElement!==tipOwner)dismissCategory()})
+document.addEventListener('focusin',e=>{if(e.target.matches('.catInfo'))explainCategory(e.target);else dismissCategory()})
+document.addEventListener('focusout',e=>{if(e.target===tipOwner)dismissCategory()})
+document.addEventListener('click',e=>{const b=e.target.closest('.catInfo');if(b)explainCategory(b);else dismissCategory()})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&categoryTip){e.preventDefault();dismissCategory()}})
+document.addEventListener('scroll',dismissCategory,true)
+window.addEventListener('resize',dismissCategory)
+function refreshCategory(f){
+ const c=categories.find(c=>c.name===f.elements.category.value)
+ const registration=f.dataset.op==='addVessel',select=f.elements.size
+ const sizes=classOptions(c?.name)
+ select.replaceChildren(...(registration?[]:[new Option('Any','')]),...sizes.map(size=>new Option(size,size)))
+ if(registration)f.querySelector('.categoryPreview').innerHTML=categoryBlock(c)
+ else f.querySelector('.catInfo').outerHTML=categoryIcon(c)
+}
+document.addEventListener('change',e=>{
+ const f=e.target.form
+ if(f?.dataset.op==='stage'&&e.target.name==='vessel')f.querySelector('.categoryPreview').innerHTML=categoryBlock(categoryOf(D.vessels[e.target.value]))
+ if(f?.dataset.op==='addVessel'&&e.target.name==='category')refreshCategory(f)
+})
+
+
 function book(ls){
 return '<div class="orderbook">'+table('Vessel / class|Current position|Delivery port|Delivery dates|Period|Hire / freight|Status|Actions|',ls.map(l=>{
 let v=D.vessels[l.vessel],label=trading(l),watched=D.prefs.watch.includes(v.id)
-return [btn(l.title,'detail',l.id,'link vesselName')+'<small>'+v.size+' · '+num(v.dwt)+' DWT</small>',
+return [btn(l.title,'detail',l.id,'link vesselName') +categoryLabel(v)+'<small>'+v.size+' · '+num(v.dwt)+' DWT</small>',
 btn('⌖ '+v.port,'position',l.id,'link port'),'<strong>'+esc(l.port)+'</strong>',
 (l.start<=day(now())?'Now':shortDate(l.start))+' – '+shortDate(l.end)+'<small>'+l.end.slice(0,4)+'</small>',
 period(l)+'<small>'+l.type+'</small>','<b>'+money(l)+'</b>',
@@ -700,12 +816,12 @@ dealButtons(l),
 btn(watched?'★':'☆','watch',v.id,'watch').replace('<button','<button aria-label="'+(watched?'Unwatch ':'Watch ')+esc(l.title)+'" aria-pressed="'+watched+'"')+btn(compare.includes(l.id)?'✓ Compare':'+ Compare','compare',l.id,'link compare').replace('<button','<button aria-label="Compare '+esc(l.title)+'" aria-pressed="'+compare.includes(l.id)+'"')]}))+'</div>'}
 function search(ls){
 let f=filter,opts=a=>[['','Any'],...new Set(a)],input=(label,key,opt,type)=>field(label,key,f[key],opt,type,false)
-let result=ls.filter(l=>{let v=D.vessels[l.vessel];return (!f.family||v.type===f.family)&&(!f.q||[v.name,v.IMO,v.type,v.size,l.cargo].join(' ').toLowerCase().includes(f.q.toLowerCase()))&&(!f.state||f.state===trading(l))&&(!f.size||f.size===v.size)&&(!f.mode||f.mode===l.mode)&&(!f.type||f.type===l.type)&&(!f.port||f.port===l.port)&&(!f.pos||f.pos===v.port)&&(!f.from||l.end>=f.from)&&(!f.to||l.start<=f.to)&&(!f.dwt||v.dwt>=+f.dwt)&&(!f.age||new Date().getFullYear()-v.built<=+f.age)&&(!f.weeks||minimumWeeks(l)<=+f.weeks&&(!l.maxWeeks||+f.weeks<=l.maxWeeks))&&(!f.price||l.unit==='day'&&l.currency==='USD'&&7*l.rate<=+f.price)&&(!f.cargo||v.cargo===f.cargo)&&(!f.limit||[l.terms.Trading,v.prohibited].join(' ').toLowerCase().includes(f.limit.toLowerCase()))&&(mode!=='Watchlist'||D.prefs.watch.includes(v.id))})
+let result=ls.filter(l=>{let v=D.vessels[l.vessel];return (!f.category||categoryOf(v).name===f.category)&&(!f.family||v.type===f.family)&&(!f.q||[v.name,v.IMO,categoryOf(v).name,categoryOf(v).description,v.size,l.cargo].join(' ').toLowerCase().includes(f.q.toLowerCase()))&&(!f.state||f.state===trading(l))&&(!f.size||f.size===v.size)&&(!f.mode||f.mode===l.mode)&&(!f.type||f.type===l.type)&&(!f.port||f.port===l.port)&&(!f.pos||f.pos===v.port)&&(!f.from||l.end>=f.from)&&(!f.to||l.start<=f.to)&&(!f.dwt||v.dwt>=+f.dwt)&&(!f.age||new Date().getFullYear()-v.built<=+f.age)&&(!f.weeks||minimumWeeks(l)<=+f.weeks&&(!l.maxWeeks||+f.weeks<=l.maxWeeks))&&(!f.price||l.unit==='day'&&l.currency==='USD'&&7*l.rate<=+f.price)&&(!f.cargo||v.cargo===f.cargo)&&(!f.limit||[l.terms.Trading,v.prohibited].join(' ').toLowerCase().includes(f.limit.toLowerCase()))&&(mode!=='Watchlist'||D.prefs.watch.includes(v.id))})
 const sorter={hire:(a,b)=>(a.currency+a.unit).localeCompare(b.currency+b.unit)||a.rate-b.rate,capacity:(a,b)=>D.vessels[b.vessel].dwt-D.vessels[a.vessel].dwt,delivery:(a,b)=>a.start.localeCompare(b.start),expiry:(a,b)=>(a.deadline||a.until||Infinity)-(b.deadline||b.until||Infinity)}
 if(sorter[f.sort])result.sort(sorter[f.sort])
 const chips=Object.entries(f).filter(([k,v])=>k!=='op'&&v).map(([k,v])=>btn(k+' · '+v+' ×','clearChip',k,'chip')).join('')
 
-return `<div class="panel finder"><form data-op="filter"><div class="fields">${input('Search vessel or IMO','q')}${input('Family','family',opts(D.vessels.map(v=>v.type)))}${input('Vessel class','size',opts(D.vessels.map(v=>v.size)))}${input('Delivery port','port',opts(Object.keys(D.ports)))}${input('Status','state',opts(ls.map(trading)))}${input('Sort by','sort',[['','Featured'],['hire','Rate by basis'],['capacity','Largest DWT'],['delivery','Delivery'],['expiry','Next deadline']])}</div><details><summary>Advanced filters</summary><div class="fields">${input('Offer type','mode',opts(ls.map(l=>l.mode)))}${input('Position','pos',opts(Object.keys(D.ports)))}${input('Cargo','cargo',opts(ls.map(l=>l.cargo)))}${input('Charter','type',opts(ls.map(l=>l.type)))}${input('Min DWT','dwt',null,'number')}${input('Max age','age',null,'number')}${input('Hire length (weeks)','weeks',null,'number')}${input('Max USD/week','price',null,'number')}${input('From','from',null,'date')}${input('Until','to',null,'date')}${input('Trading / exclusions','limit')}</div></details>${btn('Reset','reset')} ${btn('Save search','save')} </form><div class="flex">${D.prefs.searches.map((s,i)=>btn('Saved '+(i+1),'load',i,'link')).join(' ')}</div></div>
+return `<div class="panel finder"><form data-op="filter"><div class="fields">${input('Search vessel or IMO','q')}<div class="categoryField">${input('Category','category',opts(categoryNames))}${categoryIcon(categories.find(c=>c.name===f.category))}</div>${input('Vessel class','size',opts(classOptions(f.category)))}${input('Delivery port','port',opts(Object.keys(D.ports)))}${input('Status','state',opts(ls.map(trading)))}${input('Sort by','sort',[['','Featured'],['hire','Rate by basis'],['capacity','Largest DWT'],['delivery','Delivery'],['expiry','Next deadline']])}</div><details><summary>Advanced filters</summary><div class="fields">${input('Offer type','mode',opts(ls.map(l=>l.mode)))}${input('Position','pos',opts(Object.keys(D.ports)))}${input('Cargo','cargo',opts(ls.map(l=>l.cargo)))}${input('Charter','type',opts(ls.map(l=>l.type)))}${input('Min DWT','dwt',null,'number')}${input('Max age','age',null,'number')}${input('Hire length (weeks)','weeks',null,'number')}${input('Max USD/week','price',null,'number')}${input('From','from',null,'date')}${input('Until','to',null,'date')}${input('Trading / exclusions','limit')}</div></details>${btn('Reset','reset')} ${btn('Save search','save')} </form><div class="flex">${D.prefs.searches.map((s,i)=>btn('Saved '+(i+1),'load',i,'link')).join(' ')}</div></div>
 <div id="results"><div class="flex">${chips}</div><div class="row"><b>${result.length} listings · ${new Set(result.map(l=>l.vessel)).size} vessels</b><div class="flex tabs">${['List','Map','Calendar','Watchlist'].map(m=>btn(m,'mode',m,m===mode?'active':'')).join('')}${compare.length?btn('Compare ('+compare.length+')','showCompare'):''}</div></div>${mode==='Map'?map(result):mode==='Calendar'?timeline(result):book(result)}</div>`}
 let deskFilters={},pendingListing,stageValues,listingValues
 const deskSelect=(label,key,options)=>field(label,key,deskFilters[key]||'',options,null,false).replace('<select ','<select data-desk="'+key+'" ')
@@ -751,11 +867,11 @@ function tradingDesk(threads,events){
 }
 function fleet(mine){
  const inventory=D.vessels.filter(own)
- return '<div class="row"><div class="flex">'+deskSelect('Listing status','fleet',optionsFor(mine.map(trading)))+'</div>'+(!['Shipbroker'].includes(D.u.role)?btn('Register demo vessel','addVessel'):'')+'</div><details class="panel"><summary>Vessel inventory · '+inventory.length+'</summary>'+table('Vessel|Class|Capacity|Current position|Listing',inventory.map(v=>{const l=mine.find(x=>x.vessel===v.id&&(open(x)||x.status==='Fixed'));return [esc(v.name),esc(v.size),num(v.dwt)+' DWT',v.port,l?btn(trading(l),'detail',l.id,'link'):'Unlisted']}))+'</details>'+book(mine.filter(l=>!deskFilters.fleet||trading(l)===deskFilters.fleet).reverse().sort((a,b)=>Number(!!b.submitted)-Number(!!a.submitted)))
+ return '<div class="row"><div class="flex">'+deskSelect('Listing status','fleet',optionsFor(mine.map(trading)))+'</div>'+(!['Shipbroker'].includes(D.u.role)?btn('Register demo vessel','addVessel'):'')+'</div><details class="panel"><summary>Vessel inventory · '+inventory.length+'</summary>'+table('Vessel|Category|Class|Capacity|Current position|Listing',inventory.map(v=>{const l=mine.find(x=>x.vessel===v.id&&(open(x)||x.status==='Fixed'));return [esc(v.name),categoryLabel(v),esc(v.size),num(v.dwt)+' DWT',v.port,l?btn(trading(l),'detail',l.id,'link'):'Unlisted']}))+'</details>'+book(mine.filter(l=>!deskFilters.fleet||trading(l)===deskFilters.fleet).reverse().sort((a,b)=>Number(!!b.submitted)-Number(!!a.submitted)))
 }
 function registration(){
- const pairs=[...new Set(D.vessels.map(v=>v.type+' / '+v.size))]
- popup('<h2>Register demo vessel</h2><p>Use an invented name. Other specifications and positions use a synthetic example from this class.</p>'+form('addVessel','<div class="fields">'+field('Vessel name after CX','name')+field('Family / class','pair','',pairs)+field('Deadweight (tonnes)','dwt','',null,'number')+field('Position','port','',Object.keys(D.ports))+'</div>','Add to fleet'))
+ const initial=categories[0]
+ popup('<h2>Register demo vessel</h2><p>Use an invented name. Other specifications and positions use a synthetic example from this class.</p>'+form('addVessel','<div class="fields">'+field('Vessel name after CX','name')+field('Category','category',initial.name,categoryNames)+field('Vessel class','size','',initial.sizes)+field('Deadweight (tonnes)','dwt','',null,'number')+field('Position','port','',Object.keys(D.ports))+'</div><div class="categoryPreview">'+categoryBlock(initial)+'</div>','Add to fleet'))
 }
 function listingInputs(f){
  const show=(k,on)=>{f.elements[k].closest('label').hidden=!on}
@@ -778,7 +894,7 @@ function previewListing(f,b){
  const v=D.vessels[b.vessel],l={...b,title:v.name,days:+b.terms.Days,port:b.terms.Delivery,unit:b.unit==='week'?'day':b.unit,rate:b.unit==='week'?b.rate/7:b.rate}
  if(b.head!=null&&risks(latest(getDoc(b.head)).terms,b.terms).some(x=>x.level==='Critical'))throw Error('Critical head charter conflict. Check rights, cargo, duration and trading limits.')
  pendingListing=b
- popup('<h2>Review listing · '+esc(v.name)+'</h2><p>'+b.mode+' · '+b.visibility+' · Valid for '+b.minutes+' minutes</p><h3>Buyer preview</h3><p>'+money(l)+' · '+(b.mode==='Firm'?'Min ':'')+duration(l.days)+' · '+l.port+' · '+l.start+' – '+l.end+'</p>'+economics(l)+kv(l.terms)+btn('Back to terms','backTerms')+btn('Publish simulated offer','publishDraft','','primary'))
+ popup('<h2>Review listing · '+esc(v.name)+'</h2><p>'+b.mode+' · '+b.visibility+' · Valid for '+b.minutes+' minutes</p><h3>Buyer preview</h3>'+categoryBlock(categoryOf(v))+'<p>'+money(l)+' · '+(b.mode==='Firm'?'Min ':'')+duration(l.days)+' · '+l.port+' · '+l.start+' – '+l.end+'</p>'+economics(l)+kv(l.terms)+btn('Back to terms','backTerms')+btn('Publish simulated offer','publishDraft','','primary'))
 }
 function activity(){
  const all=D.events,opts=optionsFor(all.map(e=>e.by||'Seed'))
@@ -829,7 +945,7 @@ function hireDialog(l,offer){
  const price=offer?field('Your offer · '+l.currency+' / '+(l.unit==='day'?'week':l.unit),'amount',+(l.rate*(l.unit==='day'?7:1)).toFixed(2),null,'number'):''
  const fields='<input type="hidden" name="id" value="'+l.id+'">'+durationFields(l, weeks)+price+'<div class="estimate" aria-live="polite"></div>'+
    '<details><summary>Review charter terms</summary><div class="offerTerms">'+kv({...l.terms,Days:weeks*7})+'</div></details>'
- popup('<h2>'+heading+' · '+esc(l.title)+'</h2><p>'+money(l)+(l.unit==='day'?' · '+num(l.rate)+' / day':'')+' · Delivery '+esc(l.port)+' · '+l.start+' – '+l.end+'</p><p>'+note+' '+limits+'</p>'+expiry(l)+
+ popup('<h2>'+heading+' · '+esc(l.title)+'</h2>'+categoryBlock(categoryOf(D.vessels[l.vessel]))+'<p>'+money(l)+(l.unit==='day'?' · '+num(l.rate)+' / day':'')+' · Delivery '+esc(l.port)+' · '+l.start+' – '+l.end+'</p><p>'+note+' '+limits+'</p>'+expiry(l)+
    form(offer?'offer':'reserve',fields,offer?'Submit simulated offer':'Confirm reservation'))
  estimate(modal.querySelector('form'))
 
@@ -855,7 +971,7 @@ if(['Bid','Negotiation'].includes(l.mode))controls+=ids.map(org=>{
 let history=l.threads.filter(r=>r.org===org),last=history.at(-1)
 return `<div class="panel"><b>${esc(D.orgs[org].name)}</b>${history.map(r=>`<div class="event">v${r.version} · ${esc(D.orgs[r.by].name)} · ${money({...l,rate:r.rate})} · ${esc(r.text)}<small>${date(r.at)}</small></div>`).join('')}${last&&last.by!==D.u.org?btn('Simulate accepting '+money({...l,rate:last.rate}),'select',id+','+org,'primary'):''}${!seller||l.mode==='Negotiation'?form('quote',`<input type="hidden" name="id" value="${id}"><input type="hidden" name="buyer" value="${org}"><div class="fields">${field('Proposed '+l.currency+'/'+(l.unit==='day'?'week':l.unit),'rate',+((last?.rate||l.rate)*(l.unit==='day'?7:1)).toFixed(2),null,'number')}${field('Message','text')}</div>`,l.mode==='Bid'?'Submit / revise bid':'Send counteroffer'):''}</div>`}).join('')
 }
-popup(`<h2>${l.title}</h2>${badge(l.mode)} ${badge(trading(l))} · ${esc(D.orgs[l.org].name)}<p>${v.type} / ${v.size} · ${num(v.dwt)} DWT · ${l.type} · ${l.visibility}</p>
+popup(`<h2>${l.title}</h2>${badge(l.mode)} ${badge(trading(l))} · ${esc(D.orgs[l.org].name)}${categoryBlock(categoryOf(v))}<p>Class · ${v.size} · ${num(v.dwt)} DWT · ${l.type} · ${l.visibility}</p>
 <div class="vesselTabs flex tabs">${['Overview','Specifications','Position','Commercial terms','Documents'].map((label,i)=>btn(label,'vPanel',i,i?'':'active')).join('')}</div><section data-vpane="0">
 <h2>${money(l)} · ${period(l)}</h2><p>Delivery ${esc(l.port)} · ${l.start} to ${l.end} · ${esc(l.cargo)}<br>${l.unit==='day'?num(l.rate)+' / day · ':''}${l.hold?'':clock(l)}${l.mode==='Conditional'?' · '+esc(l.subjects)+' · '+l.review+' min review':''}</p>
 ${economics(l)}<div class="panel"><small>Simulation only · No legal effect</small>${controls||'No action available'}</div></section>
@@ -867,14 +983,14 @@ function termFields(a,firm=false){return '<div class="fields">'+Object.entries(a
 function listing(){
 let available=D.vessels.filter(v=>own(v)&&!D.listings.some(l=>l.vessel===v.id&&(open(l)||l.status==='Fixed')))
 if(!available.length)return toast('No free vessels in this organisation')
-popup('<h2>1 / 3 · Choose vessel and terms</h2>'+form('stage','<div class="fields">'+field('Available vessel','vessel','',available.map(v=>[v.id,v.name+' · '+v.cargo]))+field('Charter type','type','Time',['Time','Voyage','Trip time','Bareboat','Relet'])+field('Mechanism','mode','Firm',['Firm','Conditional','Bid','Negotiation'])+field('Source terms','source','demo',[['demo','Standard demo'],...D.docs.filter(d=>d.kind==='Head'||d.kind==='Relet'&&d.head!=null||d.kind==='Template'&&latest(d).status==='Approved'||d.kind==='Clause').map(d=>[d.id,d.kind+' · '+d.title])])+'</div><p>For a relet choose the matching head charter. Only structured terms will be shared.</p>','Continue'));restoreInputs(modal.querySelector('form'),stageValues)}
+popup('<h2>1 / 3 · Choose vessel and terms</h2>'+form('stage','<div class="fields">'+field('Available vessel','vessel','',available.map(v=>[v.id,v.name+' · '+v.cargo]))+field('Charter type','type','Time',['Time','Voyage','Trip time','Bareboat','Relet'])+field('Mechanism','mode','Firm',['Firm','Conditional','Bid','Negotiation'])+field('Source terms','source','demo',[['demo','Standard demo'],...D.docs.filter(d=>d.kind==='Head'||d.kind==='Relet'&&d.head!=null||d.kind==='Template'&&latest(d).status==='Approved'||d.kind==='Clause').map(d=>[d.id,d.kind+' · '+d.title])])+'</div><div class="categoryPreview"></div><p>For a relet choose the matching head charter. Only structured terms will be shared.</p>','Continue'));const f=modal.querySelector('form');restoreInputs(f,stageValues);f.querySelector('.categoryPreview').innerHTML=categoryBlock(categoryOf(D.vessels[f.elements.vessel.value]))}
 function stage(b){
 let v=D.vessels[b.vessel],source=b.source==='demo'?null:getDoc(b.source)
 let underlying=source?.head!=null?getDoc(source.head):source
 if(b.type==='Relet'&&(!underlying||underlying.kind!=='Head'||underlying.vessel!==v.id))throw Error('Choose a matching head charter from Contracts')
 let a={...(source?latest(source).terms:D.clauses),Cargo:v.cargo,Delivery:source?latest(source).terms.Delivery:v.port,Days:source?.kind==='Relet'?latest(source).terms.Days:b.mode==='Firm'?'168':'365'}
 draft={source:b.source,vessel:v.id,head:b.type==='Relet'?underlying.id:null,type:b.type,mode:b.mode}
-popup(`<h2>2 / 3 · ${v.name} · ${b.mode}</h2><p>Available ${v.available} · ${v.cargo} · ${v.port}</p>`+form('publish','<div class="fields">'+field('Rate / minimum bid','rate',source?.kind==='Relet'?+(latest(source).rate*7).toFixed(2):100000,null,'number')+field('Currency','currency','USD',['USD','EUR','GBP','JPY'])+field('Unit','unit','week',['week','day','month','tonne','lump'])+field('Quantity (tonne basis)','quantity',1,null,'number')+field('Commission %','commission',1.25,null,'number')+field('Validity','validity','10080',[[30,'30 minutes'],[60,'1 hour'],[360,'6 hours'],[480,'8 hours'],[720,'12 hours'],[1440,'24 hours'],[10080,'7 days'],['custom','Custom']])+field('Listing validity · minutes','minutes',10080,null,'number')+field('Earliest delivery','start',v.available>day(now())?v.available:day(now()),null,'date')+field('Latest delivery','end',day(Math.max(Date.parse(v.available),now())+604800000),null,'date')+field('Audience','visibility','Public',['Public','Invite','Approved'])+field('Invite only · organisation','invite',1,D.orgs.flatMap((o,i)=>i===D.u.org?[]:[[i,o.name]]))+field('Conditional subjects','subjects','Credit and cargo clearance')+field('Subject period · min','review',60,null,'number')+'</div><div class="conversion"></div><h3>Shared commercial terms</h3>'+termFields(a,b.mode==='Firm')+btn('Back','backStage'),'Review listing'));const f=modal.querySelector('form');restoreInputs(f,listingValues);listingInputs(f)
+popup(`<h2>2 / 3 · ${v.name} · ${b.mode}</h2>${categoryBlock(categoryOf(v))}<p>Available ${v.available} · ${v.cargo} · ${v.port}</p>`+form('publish','<div class="fields">'+field('Rate / minimum bid','rate',source?.kind==='Relet'?+(latest(source).rate*7).toFixed(2):100000,null,'number')+field('Currency','currency','USD',['USD','EUR','GBP','JPY'])+field('Unit','unit','week',['week','day','month','tonne','lump'])+field('Quantity (tonne basis)','quantity',1,null,'number')+field('Commission %','commission',1.25,null,'number')+field('Validity','validity','10080',[[30,'30 minutes'],[60,'1 hour'],[360,'6 hours'],[480,'8 hours'],[720,'12 hours'],[1440,'24 hours'],[10080,'7 days'],['custom','Custom']])+field('Listing validity · minutes','minutes',10080,null,'number')+field('Earliest delivery','start',v.available>day(now())?v.available:day(now()),null,'date')+field('Latest delivery','end',day(Math.max(Date.parse(v.available),now())+604800000),null,'date')+field('Audience','visibility','Public',['Public','Invite','Approved'])+field('Invite only · organisation','invite',1,D.orgs.flatMap((o,i)=>i===D.u.org?[]:[[i,o.name]]))+field('Conditional subjects','subjects','Credit and cargo clearance')+field('Subject period · min','review',60,null,'number')+'</div><div class="conversion"></div><h3>Shared commercial terms</h3>'+termFields(a,b.mode==='Firm')+btn('Back','backStage'),'Review listing'));const f=modal.querySelector('form');restoreInputs(f,listingValues);listingInputs(f)
 if(draft.type==='Relet'){
  const inherited=latest(underlying).terms
  f.insertAdjacentHTML('afterbegin','<p class="conversion">Inherited from the head charter · Cargo, delivery, trading area and sanctions. Maximum '+esc(inherited.Days)+' days. Head hire stays private.</p>')
@@ -901,8 +1017,8 @@ function report(a,b){
 let r=risks(a,b)
 return '<h3>'+ (r.some(x=>x.level==='Critical')?'Critical conflict · progression blocked':r.length+' review items')+'</h3><p>Rule-based screening of structured fields only. No legal advice or automatic clearance.</p>'+r.map(x=>`<div class="event"><b>${x.ref} ${x.k}</b> <span class="${x.level==='Critical'?'warn':'badge'}">${x.level}</span><p><del>${esc(x.x)}</del> → <ins>${esc(x.y)}</ins></p>${esc(x.action)}</div>`).join('')+table('Field|Underlying|Proposed',Object.keys(a).map(k=>[k,esc(a[k]),a[k]===b[k]?esc(b[k]):'<ins>'+esc(b[k])+'</ins>']))}
 function recap(f){
-let l=f.listing
-return ['CHARTERX • SIMULATED / NON-BINDING • NO SIGNATURE','Fixture CX-'+f.id+' · '+date(f.at),D.orgs[l.org].name+' → '+D.orgs[f.buyer].name,l.title+' · '+D.vessels[l.vessel].IMO,l.mode+' · '+l.type+' · '+money(l),'Hire period '+duration(l.days),'Delivery '+l.start+' to '+l.end,(l.unit==='tonne'?num(l.quantity)+' tonnes · ':'')+'Commission '+l.commission+'% · '+l.currency+' '+num(total(l)*l.commission/100),'Indicative value '+l.currency+' '+num(total(l)),l.mode==='Conditional'?'Simulated subjects lifted: '+l.subjects:'','PROPOSED CHARTER PARTY · FOR REVIEW',...Object.entries(l.terms).map(([k,v],i)=>(i+1)+'. '+k+' — '+v)].join('\n')}
+let l=f.listing,category=categoryOf(D.vessels[l.vessel])
+return ['CHARTERX • SIMULATED / NON-BINDING • NO SIGNATURE','Fixture CX-'+f.id+' · '+date(f.at),D.orgs[l.org].name+' → '+D.orgs[f.buyer].name,l.title+' · '+D.vessels[l.vessel].IMO,category.name+' · '+category.description,l.mode+' · '+l.type+' · '+money(l),'Hire period '+duration(l.days),'Delivery '+l.start+' to '+l.end,(l.unit==='tonne'?num(l.quantity)+' tonnes · ':'')+'Commission '+l.commission+'% · '+l.currency+' '+num(total(l)*l.commission/100),'Indicative value '+l.currency+' '+num(total(l)),l.mode==='Conditional'?'Simulated subjects lifted: '+l.subjects:'','PROPOSED CHARTER PARTY · FOR REVIEW',...Object.entries(l.terms).map(([k,v],i)=>(i+1)+'. '+k+' — '+v)].join('\n')}
 function download(s){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/plain'}));a.download='CharterX-demo.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 function issue(e){if(modal.open)$('#issue').textContent=e.message;else if($('.error'))$('.error').textContent=e.message;else toast(e.message)}
 function values(f){
@@ -918,6 +1034,7 @@ document.addEventListener('input',e=>{
 
  const form=e.target.closest('form[data-op=filter]')
  if(!form)return
+ if(e.target.name==='category')refreshCategory(form)
  filter=values(form)
  const next=document.createElement('div')
  next.innerHTML=content()
@@ -929,7 +1046,7 @@ e.preventDefault()
 let f=e.target,b=values(f)
 try{
 if(['reserve','offer'].includes(b.op)){if(!estimate(f))return;b.fromDialog=true}
-if(b.op==='addVessel'){deskFilters={};[b.type,b.size]=b.pair.split(' / ');b.dwt=Number(b.dwt)}
+if(b.op==='addVessel'){deskFilters={};b.type=categories.find(c=>c.name===b.category).type;b.dwt=Number(b.dwt)}
 if(b.op==='stage'){if(JSON.stringify(b)!==JSON.stringify(stageValues))listingValues=null;stageValues=b;return stage(b)}
 if(b.op==='filter')return
 if(b.op==='publish'&&b.minWeeks!=null)b.terms.Days=String(b.minWeeks*7)
@@ -958,13 +1075,13 @@ let el=e.target.closest('[data-action]');if(!el)return
 let {action:a,id:s}=el.dataset,[id,n]=s.split(',').map(Number),l=D?.u&&getL(id),d=D?.u&&getDoc(id),f=D?.fixtures?.find(x=>x.id===id)
 try{
 switch(a){
-case 'exportTerms':return download('CharterX · Synthetic · Non-binding\n'+l.title+'\n'+money(l)+'\n'+JSON.stringify(l.terms,null,2))
+case 'exportTerms':return download('CharterX · Synthetic · Non-binding\n'+l.title+'\n'+categoryOf(D.vessels[l.vessel]).name+' · '+categoryOf(D.vessels[l.vessel]).description+'\n'+money(l)+'\n'+JSON.stringify(l.terms,null,2))
 case 'vPanel':
  for(const section of modal.querySelectorAll('[data-vpane]'))section.hidden=section.dataset.vpane!==s
  for(const tab of modal.querySelectorAll('[data-action=vPanel]')){tab.classList.toggle('active',tab===el);tab.setAttribute('aria-pressed',String(tab===el))}
  return
 case 'addVessel':return registration()
-case 'clearChip':delete filter[s];break
+case 'clearChip':if(s==='category')delete filter.size;delete filter[s];break
 case 'backStage':listingValues=Object.fromEntries(new FormData(el.form));return listing()
 case 'backTerms':return stage(stageValues)
 case 'publishDraft':await api(pendingListing);pendingListing=listingValues=stageValues=null;page='My listings';deskFilters={};break
@@ -982,11 +1099,11 @@ case 'reset':filter={};break
 case 'save':filter=values($('form[data-op=filter]'));return await api({op:'save',query:JSON.stringify(filter)})
 case 'load':filter=JSON.parse(D.prefs.searches[id]);break
 case 'compare':compare=compare.includes(id)?compare.filter(x=>x!==id):[...compare.slice(-3),id];break
-case 'showCompare':{let ls=compare.map(getL).filter(Boolean);return popup('<h2>Vessel comparison</h2>'+table('Attribute|'+ls.map(l=>l.title).join('|'),['rate','days','port','type','size','dwt','built','draft','capacity','speed','fuel','configuration'].map(k=>[k,...ls.map(l=>esc(k==='rate'?money(l):l[k]??D.vessels[l.vessel][k]))])))}
+case 'showCompare':{let ls=compare.map(getL).filter(Boolean);return popup('<h2>Vessel comparison</h2>'+table('Attribute|'+ls.map(l=>l.title).join('|'),['category','rate','days','port','type','size','dwt','built','draft','capacity','speed','fuel','configuration'].map(k=>[k,...ls.map(l=>esc(k==='category'?categoryOf(D.vessels[l.vessel]).name:k==='rate'?money(l):l[k]??D.vessels[l.vessel][k]))])))}
 case 'position':{let v=D.vessels[l.vessel];return popup('<h2>'+l.title+'</h2><p>Current position · '+v.port+' ('+v.lat+', '+v.lon+') · '+date(v.updated)+'</p><p>Delivery · '+esc(l.port)+' · '+l.start+' to '+l.end+'</p>'+map([l]))}
 case 'detail':return detail(id)
 case 'new':stageValues=listingValues=pendingListing=null;return listing()
-case 'confirm':return popup('<h2>Review simulated acceptance</h2><p>'+l.title+' · '+money(l)+' · '+duration(l.days)+' · '+clock(l)+'</p><p>'+l.start+' – '+l.end+' · '+(l.mode==='Conditional'?esc(l.subjects)+' · '+l.review+' min review':'Locked for 8 hours from reservation · complete both steps before expiry')+'</p>'+economics(l)+kv(l.terms)+(l.hold?'<div class="steps"><label><input type="checkbox" id="commercial"> 1. Confirm hire, duration and delivery dates</label><label><input type="checkbox" id="conditions"> 2. Agree to the simulated charter terms</label></div>':'')+btn(l.hold?'Complete simulated hire':'Submit conditional request','accept',id,'primary'))
+case 'confirm':return popup('<h2>Review simulated acceptance</h2>'+categoryBlock(categoryOf(D.vessels[l.vessel]))+'<p>'+l.title+' · '+money(l)+' · '+duration(l.days)+' · '+clock(l)+'</p><p>'+l.start+' – '+l.end+' · '+(l.mode==='Conditional'?esc(l.subjects)+' · '+l.review+' min review':'Locked for 8 hours from reservation · complete both steps before expiry')+'</p>'+economics(l)+kv(l.terms)+(l.hold?'<div class="steps"><label><input type="checkbox" id="commercial"> 1. Confirm hire, duration and delivery dates</label><label><input type="checkbox" id="conditions"> 2. Agree to the simulated charter terms</label></div>':'')+btn(l.hold?'Complete simulated hire':'Submit conditional request','accept',id,'primary'))
 case 'makeOffer':case 'reserve':return hireDialog(l,a==='makeOffer')
 case 'acceptOffer':case 'rejectOffer':case 'notify':case 'release':case 'accept':case 'withdraw':case 'lift':case 'extend':case 'reject':case 'select':
 await api({op:a,id,rev:l.rev,buyer:n,minutes:60,commercial:$('#commercial')?.checked,conditions:$('#conditions')?.checked});if(getL(id)?.status==='Fixed'){page='Exchange';render();toast('Under contract · simulated recap saved in Fixtures')}
@@ -995,7 +1112,7 @@ page='Exchange';mode='List';filter={};render()
 toast(({reserve:'Under negotiation · select Complete hire to continue',acceptOffer:'Offer accepted · client has 8 hours to complete',rejectOffer:'Offer rejected · vessel available',release:'Vessel available again'})[a])
 }else if(getL(id))detail(id);return
 case 'watch':case 'approveOrg':return await api({op:a,id})
-case 'recap':return popup('<h2>Fixture recap · CX-'+f.id+'</h2><p>Agreed terms · v'+f.listing.rev+' · '+exact(f.at)+'</p>'+btn('Export recap & draft','export',id)+economics(f.listing)+'<pre style="white-space:pre-wrap">'+esc(recap(f))+'</pre>')
+case 'recap':return popup('<h2>Fixture recap · CX-'+f.id+'</h2><p>Agreed terms · v'+f.listing.rev+' · '+exact(f.at)+'</p>'+btn('Export recap & draft','export',id)+categoryBlock(categoryOf(D.vessels[f.listing.vessel]))+economics(f.listing)+'<pre style="white-space:pre-wrap">'+esc(recap(f))+'</pre>')
 case 'export':return download(recap(f))
 case 'createDoc':return edit()
 case 'edit':return edit(d)
