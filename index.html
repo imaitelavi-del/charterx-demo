@@ -481,6 +481,32 @@ fleet-map .pin:focus-visible{outline:2px solid white}
 .pinChoices:not(:empty){display:grid;gap:8px;margin-top:24px}
 .pinChoices button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
 @media(forced-colors:active){.cx nav :focus-visible,fleet-map .pin:focus-visible{outline-color:Highlight}}
+@media(min-width:861px) and (min-aspect-ratio:11/10) and (min-height:501px){
+ .front{--column:clamp(405px,34vw,810px)}
+ main.front{background-position:left top}
+ .front:before{
+  background-position:calc(30% + 4.8vw) calc(8% + max(3vw, 8vh - 1.3vw));
+  mask-image:linear-gradient(to right,transparent 4.8vw,black 10vw),linear-gradient(transparent max(3vw, 8vh - 1.3vw),black max(4vw, 10vh - 1.3vw));
+  mask-composite:intersect
+ }
+ .front .wordmark{font-size:clamp(46px,3.9vw,94px);letter-spacing:-.05em;line-height:1;transform:translateY(-.12em);text-shadow:0 2px 12px #00152399}
+ .front .horizon{min-height:clamp(82px,6vw,140px)}
+ .front .horizon nav{width:var(--column);justify-content:space-between}
+ .front nav button{font-size:clamp(14px,1.17vw,27px)}
+ .front nav button+button{margin-left:0}
+ .front nav button+button:before{display:none}
+ .front .crossing{padding:1.5vw 0 4vw;justify-content:flex-end}
+ .front .pitch{width:var(--column)}
+ .front .pitch .entryButtons button.access{font-size:clamp(14px,.88vw,20px);min-height:clamp(44px,2.55vw,62px)}
+ .front .features{gap:1.7vw}
+ .front .feature{padding:1vw 1.6vw;gap:1.25vw;min-height:6vw;font-size:clamp(14px,.92vw,22px);border-radius:clamp(15px,1vw,25px);--tint:rgba(6,32,48,.62)}
+ .front .feature strong{font-size:1.23em}
+ .front .feature svg{width:clamp(28px,2.1vw,50px)}
+ .front .feature span{padding-left:1.25vw}
+}
+
+
+
 </style></head><body><div id="root">Opening CharterX…</div><dialog></dialog><div role="status" id="toast" hidden></div><script>const classes={
 'Dry bulk':'Kamsarmax:82 Handysize:35 Handymax:45 Supramax:56 Ultramax:64 Panamax:76 Post-Panamax:96 Capesize:180 Newcastlemax:208 VLOC:300 Valemax:400',
 Tanker:'VLCC:300 MR1:37 MR2:49 LR1:73 LR2:108 Panamax:70 Aframax:110 Suezmax:155 ULCC:420 Chemical:30 Handysize:27',
